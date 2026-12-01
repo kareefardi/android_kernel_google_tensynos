@@ -75,7 +75,26 @@ jobs:
       - name: Build kernel
         run: |
           ./gscripts/build.sh "$TARGET"
+          
+      - name: Verify Linux configuration
+        run: |
+          test -f out/.config
 
+          for option in SYSVIPC POSIX_MQUEUE DEVTMPFS TMPFS TMPFS_XATTR; do
+            if grep -qx "CONFIG_${option}=y" out/.config; then
+              echo "CONFIG_${option}: Enabled"
+            else
+              echo "::warning::CONFIG_${option} is not enabled"
+            fi
+          done
+
+      - name: Upload kernel configuration
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-config-${{ inputs.target }}-${{ inputs.variant }}
+          path: out/.config
+          include-hidden-files: true
+          
       - name: Package AnyKernel
         run: |
           ./gscripts/package.sh "$TARGET" "$VARIANT"
